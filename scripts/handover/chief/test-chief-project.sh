@@ -16,6 +16,7 @@ printf '{"repos":{"zeta":{"path":"%s","aliases":["Zed"]},"alpha":{"path":"%s","a
 export HANDOVER_REGISTRY="$reg"
 alpha="$(cd "$tmp/proj/Alpha" && pwd -P)"
 beta="$(cd "$tmp/proj/beta" && pwd -P)"
+handover_sandbox="$root"
 
 o="$(chief new --dry-run --project alpha </dev/null 2>&1)"
 check "project name resolves to its path" "$(printf '%s\n' "$o" | grep -c "^would-project: $alpha\$")" "1"
@@ -43,8 +44,8 @@ check "a bare --project prints projects: on stdout" "$(printf '%s\n' "$o" | sed 
 check "the list is numbered and sorted by name" "$(printf '%s\n' "$o" | sed -n '2,3p' | cut -d' ' -f1,2 | tr '\n' ' ')" "1) alpha 2) zeta "
 check "a repo whose path is missing is left out" "$(printf '%s\n' "$o" | grep -c ghost)" "0"
 check "the pick hint names the rerun on stderr" "$(grep -c 'pick one: rerun with --project <name>' "$tmp/pick.err")" "1"
-check "a bare --project writes no doc" "$(find "$root" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
-check "a bare --project takes no lock" "$(find "$root" -name 'owner.json' 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "a bare --project writes no doc" "$(find "$handover_sandbox" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "a bare --project takes no lock" "$(find "$handover_sandbox" -name 'owner.json' 2>/dev/null | wc -l | tr -d ' ')" "0"
 
 o="$(chief new --project --arm </dev/null 2>/dev/null)"; rc=$?
 check "--project followed by a flag also goes to the picker" "$rc:$(printf '%s\n' "$o" | sed -n 1p)" "2:projects:"
@@ -52,7 +53,7 @@ o="$(chief new --arm --project </dev/null 2>/dev/null)"; rc=$?
 check "--project as the last argument goes to the picker" "$rc:$(printf '%s\n' "$o" | sed -n 1p)" "2:projects:"
 o="$(chief new --project= </dev/null 2>/dev/null)"; rc=$?
 check "an empty --project= goes to the picker" "$rc:$(printf '%s\n' "$o" | sed -n 1p)" "2:projects:"
-check "the picker runs left no doc behind" "$(find "$root" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the picker runs left no doc behind" "$(find "$handover_sandbox" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
 
 ln -s "$tmp/proj/Alpha" "$tmp/alpha-link"
 mkdir -p "$tmp/proj/other"
@@ -70,7 +71,7 @@ check "project-registered: a registry path that does not exist exits 1" "$rc" "1
 check "project-registered: no argument exits 1 even from a registered cwd" "$rc" "1"
 ( cd "$tmp/proj/Alpha" && HANDOVER_DIR="$root" USER_SLUG=tester JIRA_PROJECT_KEY=DEMO bash "$C" project-registered "" </dev/null >/dev/null 2>&1 ); rc=$?
 check "project-registered: an empty argument exits 1 even from a registered cwd" "$rc" "1"
-check "project-registered writes no doc" "$(find "$root" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "project-registered writes no doc" "$(find "$handover_sandbox" -name '*-chief.md' 2>/dev/null | wc -l | tr -d ' ')" "0"
 
 echo
 [ "$fails" -eq 0 ] && echo "test-chief-project: all rows ok" || { echo "test-chief-project: $fails FAILED"; exit 1; }
